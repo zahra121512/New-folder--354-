@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AI Study Bot</title>
+
+    <script type="module">
+      import React, { useState } from "https://esm.sh/react";
+      import ReactDOM from "https://esm.sh/react-dom/client";
+      import Groq from "https://esm.sh/groq-sdk";
+
+      const groq = new Groq({
+        apiKey: "YOUR_GROQ_API_KEY"
+      });
+
+      function App() {
+        const [input, setInput] = useState("");
+        const [messages, setMessages] = useState([]);
+        const [loading, setLoading] = useState(false);
+
+        async function sendMessage() {
+          if (!input.trim()) return;
+
+          const userMsg = { role: "user", content: input };
+          setMessages((m) => [...m, userMsg]);
+          setInput("");
+          setLoading(true);
+
+          try {
+            const response = await groq.chat.completions.create({
+              model: "mixtral-8x7b-32768",
+              messages: [...messages, userMsg],
+              temperature: 0.4
+            });
+
+            const botReply = response.choices[0].message.content;
+
+            setMessages((m) => [...m, { role: "assistant", content: botReply }]);
+          } catch (err) {
+            setMessages((m) => [
+              ...m,
+              { role: "assistant", content: "Error: " + err.message }
+            ]);
+          }
+
+          setLoading(false);
+        }
+
+        return (
+          <div
+            style={{
+              fontFamily: "Arial",
+              maxWidth: "700px",
+              margin: "40px auto",
+              padding: "20px"
+            }}
+          >
+            <h1>📚 AI Study Bot</h1>
+
+            <div
+              style={{
+                border: "1px solid #ddd",
+                padding: "15px",
+                height: "400px",
+                overflowY: "auto",
+                borderRadius: "8px",
+                background: "#fafafa",
+                marginBottom: "20px"
+              }}
+            >
+              {messages.map((msg, i) => (
+                <div
+                  key={i}
+                  style={{
+                    marginBottom: "15px",
+                    textAlign: msg.role === "user" ? "right" : "left"
+                  }}
+                >
+                  <strong>
+                    {msg.role === "user" ? "You" : "Study Bot"}:
+                  </strong>
+                  <p>{msg.content}</p>
+                </div>
+              ))}
+
+              {loading && <p>Thinking this may take an a minute or two please wait</p>}
+            </div>
+
+            <div style={{ display: "flex", gap: "10px" }}>
+              <input
+                type="text"
+                value={input}
+                placeholder="Ask a study question or request help with a topic so i can help you out! 📚"
+                onChange={(e) => setInput(e.target.value)}
+                style={{
+                  flex: 1,
+                  padding: "10px",
+                  fontSize: "16px"
+                }}
+              />
+              <button
+                onClick={sendMessage}
+                style={{
+                  padding: "10px 20px",
+                  fontSize: "16px",
+                  cursor: "pointer"
+                }}
+              >
+                Send it here go go go💬🤳🏼📳📱📲
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
